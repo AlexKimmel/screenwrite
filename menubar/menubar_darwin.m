@@ -6,9 +6,12 @@ extern void screenwriteMenubarQuit(void);
 static NSStatusItem *screenwriteStatusItem;
 static id screenwriteStatusTarget;
 
+static void screenwriteCreateStatusItem(void);
+
 @interface ScreenwriteStatusTarget : NSObject
 - (void)showScreenwrite:(id)sender;
 - (void)quitScreenwrite:(id)sender;
+- (void)applicationDidFinishLaunching:(NSNotification *)notification;
 @end
 
 @implementation ScreenwriteStatusTarget
@@ -18,6 +21,12 @@ static id screenwriteStatusTarget;
 
 - (void)quitScreenwrite:(id)sender {
     screenwriteMenubarQuit();
+}
+
+- (void)applicationDidFinishLaunching:(NSNotification *)notification {
+    // Wails v2 selects the regular activation policy while launching. Restore
+    // agent-app behaviour after that lifecycle callback has completed.
+    screenwriteCreateStatusItem();
 }
 @end
 
@@ -52,37 +61,50 @@ static NSImage *screenwriteStatusImage(void) {
     return image;
 }
 
+static void screenwriteCreateStatusItem(void) {
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+
+    if (screenwriteStatusItem != nil) {
+        return;
+    }
+
+    screenwriteStatusItem = [[NSStatusBar systemStatusBar]
+        statusItemWithLength:NSSquareStatusItemLength];
+    screenwriteStatusItem.button.image = screenwriteStatusImage();
+    screenwriteStatusItem.button.imagePosition = NSImageOnly;
+    screenwriteStatusItem.button.toolTip = @"Screenwrite";
+
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Screenwrite"];
+    NSMenuItem *showItem = [[NSMenuItem alloc]
+        initWithTitle:@"Show Screenwrite"
+               action:@selector(showScreenwrite:)
+        keyEquivalent:@""];
+    showItem.target = screenwriteStatusTarget;
+    [menu addItem:showItem];
+    [menu addItem:[NSMenuItem separatorItem]];
+
+    NSMenuItem *quitItem = [[NSMenuItem alloc]
+        initWithTitle:@"Quit Screenwrite"
+               action:@selector(quitScreenwrite:)
+        keyEquivalent:@"q"];
+    quitItem.target = screenwriteStatusTarget;
+    [menu addItem:quitItem];
+
+    screenwriteStatusItem.menu = menu;
+}
+
 void screenwrite_menubar_start(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         @autoreleasepool {
-            if (screenwriteStatusItem != nil) {
-                return;
+            if (screenwriteStatusTarget == nil) {
+                screenwriteStatusTarget = [[ScreenwriteStatusTarget alloc] init];
+                [[NSNotificationCenter defaultCenter]
+                    addObserver:screenwriteStatusTarget
+                       selector:@selector(applicationDidFinishLaunching:)
+                           name:NSApplicationDidFinishLaunchingNotification
+                         object:nil];
             }
-
-            screenwriteStatusTarget = [[ScreenwriteStatusTarget alloc] init];
-            screenwriteStatusItem = [[NSStatusBar systemStatusBar]
-                statusItemWithLength:NSSquareStatusItemLength];
-            screenwriteStatusItem.button.image = screenwriteStatusImage();
-            screenwriteStatusItem.button.imagePosition = NSImageOnly;
-            screenwriteStatusItem.button.toolTip = @"Screenwrite";
-
-            NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Screenwrite"];
-            NSMenuItem *showItem = [[NSMenuItem alloc]
-                initWithTitle:@"Show Screenwrite"
-                       action:@selector(showScreenwrite:)
-                keyEquivalent:@""];
-            showItem.target = screenwriteStatusTarget;
-            [menu addItem:showItem];
-            [menu addItem:[NSMenuItem separatorItem]];
-
-            NSMenuItem *quitItem = [[NSMenuItem alloc]
-                initWithTitle:@"Quit Screenwrite"
-                       action:@selector(quitScreenwrite:)
-                keyEquivalent:@"q"];
-            quitItem.target = screenwriteStatusTarget;
-            [menu addItem:quitItem];
-
-            screenwriteStatusItem.menu = menu;
+            screenwriteCreateStatusItem();
         }
     });
 }
@@ -90,10 +112,13 @@ void screenwrite_menubar_start(void) {
 void screenwrite_menubar_stop(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         @autoreleasepool {
-            if (screenwriteStatusItem == nil) {
-                return;
+            [[NSNotificationCenter defaultCenter]
+                removeObserver:screenwriteStatusTarget
+                          name:NSApplicationDidFinishLaunchingNotification
+                        object:nil];
+            if (screenwriteStatusItem != nil) {
+                [[NSStatusBar systemStatusBar] removeStatusItem:screenwriteStatusItem];
             }
-            [[NSStatusBar systemStatusBar] removeStatusItem:screenwriteStatusItem];
             screenwriteStatusItem = nil;
             screenwriteStatusTarget = nil;
         }

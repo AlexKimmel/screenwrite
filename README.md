@@ -17,6 +17,9 @@ Submitting blank text also hides the overlay. Messages are limited to 300
 characters and disappear automatically. An untouched empty overlay closes
 after five seconds.
 
+On macOS, Screenwrite runs as a menu-bar application and stays out of the
+Dock. Click its menu-bar icon to show the overlay or quit the application.
+
 The shortcut constants are intentionally close to the native registration
 calls in [`shortcut/`](shortcut/). Change `optionKey`/`kVK_Space` in
 `shortcut_darwin.c`, or the modifier and key constants near the top of the
@@ -63,6 +66,7 @@ desktop-portal implementation.
 .
 ├── app.go                    Window lifecycle and positioning
 ├── main.go                   Wails application options
+├── menubar/                  Native macOS status-item bridge
 ├── shortcut/                 Native global-shortcut implementations
 ├── frontend/
 │   ├── index.html
