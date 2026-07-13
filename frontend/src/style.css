@@ -1,0 +1,184 @@
+:root {
+    color: #fff;
+    color-scheme: only light;
+    background-color: rgba(0, 0, 0, 0);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0) !important;
+}
+
+body {
+    padding: 2px;
+}
+
+button,
+textarea {
+    font: inherit;
+}
+
+.overlay {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.composer {
+    width: 100%;
+    margin: 0;
+    padding: 14px 18px;
+    border: 1px solid #000;
+    border-radius: 8px;
+    color: #fff;
+    background: #000;
+}
+
+.composer.opening {
+    animation: overlay-in 150ms ease-out;
+}
+
+textarea {
+    display: block;
+    width: 100%;
+    min-height: 28px;
+    max-height: 120px;
+    margin: 0;
+    padding: 0;
+    resize: none;
+    overflow-y: auto;
+    border: 0;
+    outline: 0;
+    appearance: none;
+    color: #fff;
+    background: #000;
+    font-size: 20px;
+    line-height: 28px;
+    letter-spacing: 0;
+    caret-color: #fff;
+    -webkit-text-fill-color: #fff;
+}
+
+textarea::placeholder {
+    color: #bfbfbf;
+    opacity: 1;
+    -webkit-text-fill-color: #bfbfbf;
+}
+
+.messages {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.messages:not(:empty) {
+    padding-bottom: 14px;
+}
+
+.message {
+    width: 100%;
+    transition: transform 180ms ease-out;
+}
+
+.bubble {
+    width: 100%;
+    padding: 14px 18px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    border: 1px solid #000;
+    border-radius: 8px;
+    color: #fff;
+    background: #000;
+    font-size: 18px;
+    line-height: 26px;
+    letter-spacing: 0;
+    animation: bubble-in 180ms ease-out both;
+}
+
+.message.leaving .bubble {
+    animation: bubble-out 1200ms ease-in forwards;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@keyframes overlay-in {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes bubble-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes bubble-out {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .composer.opening,
+    .bubble {
+        transform: none;
+        animation: none;
+    }
+
+    .message.leaving .bubble {
+        transform: none;
+        animation: reduced-fade-out 1200ms linear forwards;
+    }
+
+    .message {
+        transition: none;
+    }
+}
+
+@keyframes reduced-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
