@@ -39,9 +39,10 @@ textarea {
 }
 
 .composer {
+    position: relative;
     width: 100%;
     margin: 0;
-    padding: 14px 18px;
+    padding: 14px 54px 14px 18px;
     border: 1px solid #000;
     border-radius: 8px;
     color: #fff;
@@ -91,13 +92,14 @@ textarea::placeholder {
 }
 
 .message {
+    position: relative;
     width: 100%;
     transition: transform 180ms ease-out;
 }
 
 .bubble {
     width: 100%;
-    padding: 14px 18px;
+    padding: 14px 54px 14px 18px;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
     border: 1px solid #000;
@@ -109,6 +111,44 @@ textarea::placeholder {
     letter-spacing: 0;
     animation: bubble-in 180ms ease-out both;
 }
+
+[hidden] { display: none !important; }
+
+.pin-button {
+    position: absolute;
+    top: 13px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 5px;
+    border: 0;
+    border-radius: 5px;
+    color: #bfbfbf;
+    background: transparent;
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity 160ms ease-out, color 160ms ease-out;
+}
+
+.pin-button svg { width: 20px; height: 20px; }
+.pin-button.near, .pin-button:focus-visible { opacity: 1; }
+.pin-button:hover { color: #fff; }
+.pin-button:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+.message.pinned .bubble {
+    min-height: 100px;
+    border-radius: 4px;
+    animation: none;
+    transition: min-height 280ms ease-out, border-radius 280ms ease-out;
+}
+
+.has-pins { max-height: 516px; }
+.has-pins .messages { min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.has-pins .messages::-webkit-scrollbar { display: none; }
+.has-pins .composer { flex-shrink: 0; }
+
+@media (hover: none) { .pin-button { opacity: 1; } }
 
 .message.leaving .bubble {
     animation: bubble-out 1200ms ease-in forwards;
@@ -176,6 +216,8 @@ textarea::placeholder {
     .message {
         transition: none;
     }
+
+    .pin-button, .message.pinned .bubble { transition: none; }
 }
 
 @keyframes reduced-fade-out {

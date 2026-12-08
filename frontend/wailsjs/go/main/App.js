@@ -9,3 +9,15 @@ export function HideOverlay() {
 export function ResizeOverlay(arg1) {
   return window['go']['main']['App']['ResizeOverlay'](arg1);
 }
+
+export function SetPinnedAvoidance(arg1) {
+  return window['go']['main']['App']['SetPinnedAvoidance'](arg1);
+}
+
+export function SetPinnedOverlay(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SetPinnedOverlay'](arg1, arg2, arg3);
+}
+
+export function ShowOverlay() {
+  return window['go']['main']['App']['ShowOverlay']();
+}

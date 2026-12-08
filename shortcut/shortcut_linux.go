@@ -27,7 +27,7 @@ type Shortcut struct {
 	done   chan struct{}
 }
 
-func New(onPress func()) *Shortcut {
+func New(onPress func(), onToggle ...func()) *Shortcut {
 	return &Shortcut{callback: onPress}
 }
 

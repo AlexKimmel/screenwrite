@@ -4,3 +4,9 @@
 export function HideOverlay():Promise<void>;
 
 export function ResizeOverlay(arg1:number):Promise<void>;
+
+export function SetPinnedAvoidance(arg1:boolean):Promise<void>;
+
+export function SetPinnedOverlay(arg1:boolean,arg2:number,arg3:boolean):Promise<void>;
+
+export function ShowOverlay():Promise<void>;

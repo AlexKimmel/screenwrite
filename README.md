@@ -17,6 +17,19 @@ Submitting blank text also hides the overlay. Messages are limited to 300
 characters and disappear automatically. An untouched empty overlay closes
 after five seconds.
 
+Move the pointer near the right side of the text field to reveal the pin icon.
+Click it to keep a note in a compact rectangle in the upper-right corner.
+Pinned notes survive Escape and focus changes; click a note's pin again to
+return its text to the editor. The open shortcut is ignored while any note is pinned
+and becomes available again after unpinning.
+Pins last until released or the app quits and are never saved to disk.
+
+On macOS, `Shift+Option+M` toggles the current note between pinned and normal
+mode, even when Screenwrite is unfocused. With text in the composer, it pins
+that text; otherwise it toggles the newest note. Pinned notes slide to the
+opposite upper corner when the pointer comes within 64 points, keeping them
+out of the way. This pauses while the composer is open so you can type normally.
+
 On macOS, Screenwrite runs as a menu-bar application and stays out of the
 Dock. Click its menu-bar icon to show the overlay or quit the application.
 
@@ -76,6 +89,6 @@ desktop-portal implementation.
 └── build/                    Wails packaging metadata
 ```
 
-The frontend sends only resize and hide commands to Go. Message content stays
+The frontend sends only window layout and hide commands to Go. Message content stays
 inside the webview's transient DOM and is removed when its animation ends or
 the overlay is dismissed.

@@ -6,7 +6,7 @@ import "errors"
 
 type Shortcut struct{}
 
-func New(func()) *Shortcut { return &Shortcut{} }
+func New(func(), ...func()) *Shortcut { return &Shortcut{} }
 
 func (*Shortcut) Start() error {
 	return errors.New("global shortcuts are unsupported on this platform")
