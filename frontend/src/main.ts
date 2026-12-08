@@ -1,13 +1,15 @@
 import './style.css';
 import {mdiPin, mdiPinOff} from '@mdi/js';
 
-import {HideOverlay, ShowOverlay, ResizeOverlay, SetPinnedOverlay, SetPinnedAvoidance} from '../wailsjs/go/main/App';
+import {HideOverlay, ShowOverlay, ResizeOverlay, ResizeHistoryOverlay, HistorySpaceAbove, SetPinnedOverlay, SetPinnedAvoidance} from '../wailsjs/go/main/App';
 import {EventsOn} from '../wailsjs/runtime/runtime';
 
 const MESSAGE_HOLD_MS = 2400;
 const MESSAGE_FADE_MS = 1200;
 const EMPTY_DISMISS_MS = 5000;
 const BASE_HEIGHT = 86;
+const HISTORY_LIMIT = 50;
+const HISTORY_STACK_LIMIT = 5;
 
 type MessageRecord = {
     element: HTMLDivElement;
@@ -20,6 +22,7 @@ const pinIcon = (pinned = false) => `<svg viewBox="0 0 24 24" fill="currentColor
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <main class="overlay" aria-label="Screenwrite message overlay">
+        <section class="history-stack" aria-label="Message history" hidden></section>
         <form class="composer" autocomplete="off">
             <label class="sr-only" for="message-input">Message</label>
             <textarea
@@ -40,7 +43,11 @@ const overlay = document.querySelector<HTMLElement>('.overlay')!;
 const composer = document.querySelector<HTMLFormElement>('.composer')!;
 const input = document.querySelector<HTMLTextAreaElement>('#message-input')!;
 const messages = document.querySelector<HTMLElement>('.messages')!;
+const historyStack = document.querySelector<HTMLElement>('.history-stack')!;
 const activeMessages = new Map<number, MessageRecord>();
+const messageHistory: string[] = [];
+let historyDepth = 0;
+let historyDraft = '';
 
 let nextMessageID = 1;
 let overlayVisible = false;
@@ -52,6 +59,52 @@ const pinButton = composer.querySelector<HTMLButtonElement>('.pin-button')!;
 const hasPins = () => [...activeMessages.values()].some(record => record.pinned);
 const hasTransientMessages = () => [...activeMessages.values()].some(record => !record.pinned);
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function resetHistoryNavigation(): void {
+    historyDepth = 0;
+    historyDraft = '';
+    historyStack.replaceChildren();
+    historyStack.hidden = true;
+    overlay.classList.remove('browsing-history');
+    messages.hidden = false;
+}
+
+function navigateHistory(direction: number): void {
+    if (!overlayVisible || hasPins() || messageHistory.length === 0) return;
+    const nextDepth = Math.max(0, Math.min(messageHistory.length, historyDepth + direction));
+    if (nextDepth === historyDepth) return;
+    if (historyDepth === 0) {
+        historyDraft = input.value;
+        // Recalled messages remain visible until navigation ends, independently
+        // of the normal transient-message fade timers.
+        clearMessages();
+    }
+    historyDepth = nextDepth;
+    const index = messageHistory.length - historyDepth;
+    input.value = historyDepth === 0 ? historyDraft : messageHistory[index];
+    historyStack.replaceChildren();
+    if (historyDepth > 0) {
+        const newer = messageHistory.slice(index + 1, index + 1 + HISTORY_STACK_LIMIT).reverse();
+        for (const text of newer) {
+            const bubble = document.createElement('div');
+            bubble.className = 'history-message';
+            bubble.textContent = text;
+            historyStack.append(bubble);
+        }
+    }
+    historyStack.hidden = historyStack.childElementCount === 0;
+    historyStack.scrollTop = 0;
+    overlay.classList.toggle('browsing-history', historyDepth > 0);
+    messages.hidden = historyDepth > 0;
+    resizeInput();
+    resizeWindow();
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    updateEmptyDismissTimer();
+}
+
+// Stack cards are display-only and never take the keyboard away from the editor.
+historyStack.addEventListener('pointerdown', event => event.preventDefault());
 
 // Reveal the control only within a small area around its right-hand target.
 window.addEventListener('pointermove', (event) => {
@@ -87,7 +140,7 @@ function updateEmptyDismissTimer(): void {
     window.clearTimeout(emptyDismissTimer);
     emptyDismissTimer = 0;
 
-    if (overlayVisible && input.value.trim() === '' && !hasTransientMessages()) {
+    if (overlayVisible && historyDepth === 0 && input.value.trim() === '' && !hasTransientMessages()) {
         emptyDismissTimer = window.setTimeout(dismissOverlay, EMPTY_DISMISS_MS);
     }
 }
@@ -108,6 +161,10 @@ function showOverlay(): void {
     SetPinnedAvoidance(false).catch(console.error);
     overlayVisible = true;
     composer.hidden = false;
+    HistorySpaceAbove().then(space => {
+        overlay.style.setProperty('--history-space-above', `${space}px`);
+        resizeWindow();
+    }).catch(console.error);
     resizeInput();
     resizeWindow();
     composer.classList.remove('opening');
@@ -127,7 +184,12 @@ function resizeWindow(): void {
     window.cancelAnimationFrame(resizeFrame);
     resizeFrame = window.requestAnimationFrame(() => {
         const height = Math.max(BASE_HEIGHT, Math.ceil(overlay.scrollHeight + 4));
-        ResizeOverlay(height).catch(console.error);
+        if (historyDepth > 0 && !hasPins()) {
+            const offset = composer.offsetTop - overlay.offsetTop;
+            ResizeHistoryOverlay(height, offset).catch(console.error);
+        } else {
+            ResizeOverlay(height).catch(console.error);
+        }
     });
 }
 
@@ -148,6 +210,7 @@ function dismissOverlay(): void {
     window.clearTimeout(emptyDismissTimer);
     emptyDismissTimer = 0;
     clearMessages();
+    resetHistoryNavigation();
     input.value = '';
     resizeInput();
     if (hasPins()) {
@@ -190,6 +253,9 @@ function removeMessage(id: number): void {
 }
 
 function submitMessage(text: string, pinned = false): void {
+    resetHistoryNavigation();
+    messageHistory.push(text);
+    if (messageHistory.length > HISTORY_LIMIT) messageHistory.shift();
     const previousTops = new Map<HTMLElement, number>();
     for (const element of messages.children) {
         previousTops.set(element as HTMLElement, element.getBoundingClientRect().top);
@@ -279,6 +345,13 @@ composer.addEventListener('submit', (event) => {
 });
 
 input.addEventListener('keydown', (event) => {
+    if (!event.isComposing && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+        overlayVisible && !hasPins() && messageHistory.length > 0 &&
+        (event.key === 'ArrowUp' || (event.key === 'ArrowDown' && historyDepth > 0))) {
+        event.preventDefault();
+        navigateHistory(event.key === 'ArrowUp' ? 1 : -1);
+        return;
+    }
     if (event.key === 'Escape') {
         event.preventDefault();
         dismissOverlay();

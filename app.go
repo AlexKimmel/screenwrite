@@ -30,6 +30,8 @@ type App struct {
 	menuBar       *menubar.MenuBar
 	visible       bool
 	overlayWidth  int
+	historyOffset int
+	composerY     int
 	pinned        bool
 	animatePinned bool
 	motion        uint64
@@ -104,12 +106,14 @@ func (a *App) openOverlay(allowPinned bool) {
 		return
 	}
 	a.visible = true
+	a.historyOffset = 0
 	a.mu.Unlock()
 
 	width, x, y := a.overlayGeometry()
 
 	a.mu.Lock()
 	a.overlayWidth = width
+	a.composerY = y
 	a.mu.Unlock()
 
 	runtime.WindowSetSize(a.ctx, width, initialOverlayHeight)
@@ -170,6 +174,7 @@ func (a *App) SetPinnedOverlay(pinned bool, height int, animate bool) {
 		a.pinnedLeft = false
 	}
 	a.pinned = pinned
+	a.historyOffset = 0
 	a.animatePinned = animate
 	left := a.pinnedLeft
 	a.motion++
@@ -188,6 +193,11 @@ func (a *App) moveOverlay(pinned bool, height int, animate, left bool, motion ui
 		a.mu.Unlock()
 	}()
 	width, x, y := a.geometry(pinned)
+	a.mu.Lock()
+	if a.motion == motion && !pinned {
+		a.composerY = y
+	}
+	a.mu.Unlock()
 	if pinned && left {
 		x = screenEdgeMargin
 	}
@@ -285,6 +295,33 @@ func overlayGeometryForScreen(screenWidth, screenHeight int) (width, x, y int) {
 // ResizeOverlay follows the transient message stack without exposing a large,
 // mostly transparent window that would intercept outside clicks.
 func (a *App) ResizeOverlay(height int) {
+	a.resizeOverlay(height, 0)
+}
+
+// HistorySpaceAbove limits the stack to the space above the editor so that
+// expanding history never pushes the editor down at the top of the screen.
+func (a *App) HistorySpaceAbove() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.pinned || !a.visible {
+		return 0
+	}
+	return max(0, a.composerY-screenEdgeMargin-12)
+}
+
+// ResizeHistoryOverlay grows the native window upward by the exact offset
+// of the composer inside the webview, preserving its position on screen.
+func (a *App) ResizeHistoryOverlay(height, offset int) {
+	a.resizeOverlay(height, max(0, offset))
+}
+
+func historyWindowPosition(currentY, previousOffset, offset int) (int, int) {
+	anchorY := currentY + previousOffset
+	offset = min(max(0, offset), max(0, anchorY-screenEdgeMargin))
+	return anchorY - offset, offset
+}
+
+func (a *App) resizeOverlay(height, offset int) {
 	height = max(initialOverlayHeight, min(height, maximumOverlayHeight))
 
 	a.mu.Lock()
@@ -293,6 +330,16 @@ func (a *App) ResizeOverlay(height int) {
 	visible := a.visible && !a.moving
 
 	if visible {
+		if !a.pinned && (offset > 0 || a.historyOffset > 0) {
+			x, _ := runtime.WindowGetPosition(a.ctx)
+			// Use the saved anchor, since native frame changes are queued on
+			// macOS and reading their position back can lag behind rapid keys.
+			y, appliedOffset := historyWindowPosition(a.composerY, 0, offset)
+			a.historyOffset = appliedOffset
+			runtime.WindowSetSize(a.ctx, width, height)
+			runtime.WindowSetPosition(a.ctx, x, y)
+			return
+		}
 		runtime.WindowSetSize(a.ctx, width, height)
 	}
 }

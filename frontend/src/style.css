@@ -53,6 +53,38 @@ textarea {
     animation: overlay-in 150ms ease-out;
 }
 
+.browsing-history { max-height: 516px; }
+.browsing-history .composer { flex-shrink: 0; }
+
+.history-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    max-height: var(--history-space-above, 0px);
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.history-stack::-webkit-scrollbar { display: none; }
+
+.history-message {
+    min-height: 58px;
+    max-height: 150px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding: 14px 54px 14px 18px;
+    border: 1px solid #000;
+    border-radius: 8px;
+    color: #fff;
+    background: #000;
+    font-size: 20px;
+    line-height: 28px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    cursor: default;
+}
+
 textarea {
     display: block;
     width: 100%;

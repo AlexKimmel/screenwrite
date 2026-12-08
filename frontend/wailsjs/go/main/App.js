@@ -6,6 +6,14 @@ export function HideOverlay() {
   return window['go']['main']['App']['HideOverlay']();
 }
 
+export function HistorySpaceAbove() {
+  return window['go']['main']['App']['HistorySpaceAbove']();
+}
+
+export function ResizeHistoryOverlay(arg1, arg2) {
+  return window['go']['main']['App']['ResizeHistoryOverlay'](arg1, arg2);
+}
+
 export function ResizeOverlay(arg1) {
   return window['go']['main']['App']['ResizeOverlay'](arg1);
 }

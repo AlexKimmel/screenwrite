@@ -1,8 +1,9 @@
 # Screenwrite
 
 Screenwrite is a small, local desktop overlay for displaying short messages to
-people nearby. It keeps no history, sends no network requests, and stores no
-message text. The window remains hidden until its global shortcut is pressed.
+people nearby. It keeps the last 50 sent messages in memory for the current app
+session, sends no network requests, and saves no message text to disk.
+The window remains hidden until its global shortcut is pressed.
 
 ## Shortcuts
 
@@ -16,6 +17,16 @@ Press `Enter` to submit, `Shift+Enter` for a line break, and `Escape` to hide.
 Submitting blank text also hides the overlay. Messages are limited to 300
 characters and disappear automatically. An untouched empty overlay closes
 after five seconds.
+
+While the unpinned editor is open, press `Arrow Up` to recall the last message
+in the main field. Press it again to go back one message at a time, showing up
+to five newer messages above the editor, newest first. The editor stays in the
+same position as the stack expands upward, scrolling when screen space is limited.
+These history cards are
+read-only; typing stays in the main field. `Arrow Down` moves toward the present
+and restores your unfinished draft at the end. You can edit and resend a recalled
+message. History navigation is disabled while any note is pinned. Closing the
+overlay clears the displayed stack; quitting the app clears the history.
 
 Move the pointer near the right side of the text field to reveal the pin icon.
 Click it to keep a note in a compact rectangle in the upper-right corner.
@@ -90,5 +101,6 @@ desktop-portal implementation.
 ```
 
 The frontend sends only window layout and hide commands to Go. Message content stays
-inside the webview's transient DOM and is removed when its animation ends or
-the overlay is dismissed.
+inside the webview, with the last 50 sent messages retained in memory until
+the app quits. Displayed transient messages are removed when their animation
+ends or the overlay is dismissed.

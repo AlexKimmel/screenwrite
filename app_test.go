@@ -2,6 +2,28 @@ package main
 
 import "testing"
 
+func TestHistoryWindowKeepsEditorAnchored(t *testing.T) {
+	y, offset := 225, 0
+	for _, requested := range []int{70, 140, 201, 140, 70, 0, 70, 0} {
+		y, offset = historyWindowPosition(y, offset, requested)
+		if y+offset != 225 {
+			t.Fatalf("editor moved to %d while browsing history", y+offset)
+		}
+		if offset != requested {
+			t.Fatalf("got offset %d, want %d", offset, requested)
+		}
+	}
+
+	y, offset = historyWindowPosition(225, 0, 400)
+	if y != screenEdgeMargin || y+offset != 225 {
+		t.Fatal("oversized history must stay on screen without moving the editor")
+	}
+	y, offset = historyWindowPosition(y, offset, 0)
+	if y != 225 || offset != 0 {
+		t.Fatal("leaving history must restore the original window position")
+	}
+}
+
 func TestOpenShortcutIgnoredWhilePinned(t *testing.T) {
 	app := NewApp()
 	app.pinned = true

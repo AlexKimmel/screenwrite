@@ -3,6 +3,10 @@
 
 export function HideOverlay():Promise<void>;
 
+export function HistorySpaceAbove():Promise<number>;
+
+export function ResizeHistoryOverlay(arg1:number,arg2:number):Promise<void>;
+
 export function ResizeOverlay(arg1:number):Promise<void>;
 
 export function SetPinnedAvoidance(arg1:boolean):Promise<void>;
